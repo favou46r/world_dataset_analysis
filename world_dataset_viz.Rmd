@@ -1,0 +1,294 @@
+---
+title: "world_data_viz"
+author: "DA class"
+date: "2025-03-04"
+output: html_document
+---
+
+```{r}
+# import libraries
+
+library("dplyr")
+library("lubridate")
+library("ggplot2")
+library("plotly")
+
+```
+
+
+```{r}
+
+# import the csv file from the disk
+
+world <- read.csv("world_dataset.csv")
+```
+
+
+```{r}
+# check the structure of the dataframe world
+str(world)
+
+```
+
+
+```{r}
+# convert the LifeExpectancy column to numeric
+
+world$LifeExpectancy <-as.numeric(world$LifeExpectancy)
+str(world)
+
+```
+
+
+```{r}
+# convert IndepYear column to numeric
+world$IndepYear <- as.numeric(world$IndepYear)
+str(world)
+
+```
+
+```{r}
+#1. What is the number of countries in the dataset
+nrow(world)
+
+```
+
+
+```{r}
+# 2. List the distinct continents in the dataset
+world %>% 
+  distinct(Continent)
+
+```
+
+
+```{r}
+#3. List the distinct regions in Africa 
+world %>% 
+  filter(Continent== "Africa") %>% 
+  distinct(Region)
+
+```
+
+
+```{r}
+# 4. List the African countries with Lifeexpectancy greater than or equal to 70
+world %>% 
+  filter(Continent== "Africa", LifeExpectancy  >=70) 
+  
+
+```
+
+```{r}
+#5. Show the number of countries in each region of African. Order the result by region with the highest number of countries first 
+world %>% 
+  filter(Continent== "Africa") %>% 
+  group_by(Region) %>% 
+  summarise(count = n()) %>% 
+  arrange(desc(count))
+
+```
+```{r}
+#6. show the top 5 most recent African countries to get independence
+world %>% 
+  filter(Continent== "Africa") %>% 
+  arrange(desc(IndepYear)) %>% 
+  head(5)
+```
+
+```{r}
+#6. Show the top 5 countries with the highest population in the world
+world %>% 
+  select(name,Population) %>% 
+arrange(desc(Population)) %>% 
+  head(5)
+
+```
+
+```{r}
+#7. Show the average life expectancy for each continent, arranging them in descending order based on the average life expectancy column 
+world %>% 
+  group_by(Continent) %>% 
+  summarise(avg_life = mean(LifeExpectancy, na.rm =T)) %>% 
+arrange(desc(avg_life))
+```
+
+
+```{r}
+#8. Show how many countries are in each of the continents
+
+world %>% 
+   group_by(Continent) %>% 
+  summarise(count= n())
+  
+
+```
+
+
+```{r}
+#9. Show the number of countries in each region for each continent in the dataset
+world %>% 
+  group_by(Continent,Region) %>% 
+  summarise(count =n())
+
+```
+
+
+```{r}
+######## DATA VISUALIZATION WITH GGPLOT2
+# 10. Show the number of countries in each continent using the column chart
+world %>% 
+  group_by(Continent) %>% 
+  summarise(count =n()) %>% 
+  ggplot(aes(x= Continent,y = count, fill =Continent))+
+  geom_col()+
+  geom_text(aes(label =count))
+  
+
+
+```
+
+
+```{r}
+# 11. Show the number of countries in each region of Africa using the column chart
+world %>% 
+  filter(Continent=="Africa") %>% 
+  group_by(Region) %>% 
+  summarise(count =n()) %>% 
+  ggplot(aes(x = Region, y= count, fill = Region))+
+  geom_col()+
+  geom_text(aes(label = count))
+  
+  
+
+```
+
+```{r}
+#12. Using geom_boxplot(), show the 6 point summary statistics on LifeExpectancy for each Continent
+p <- world %>% 
+  ggplot(aes(x= Continent, y= LifeExpectancy, fill= Continent))+
+  geom_boxplot()
+
+ggplotly(p)
+
+```
+
+```{r}
+#13. using geom_point(), show the relationship between LifeExpectancy of countries in Africa and their gnp
+world %>% 
+  filter(Continent == "Africa") %>% 
+  ggplot(aes(x=LifeExpectancy,  y = GNP ))+
+  geom_point()
+
+
+```
+
+
+```{r}
+# 13b. Show the  relationship between life expectancy and gnp for the continents Africa, North America and Asia using scatter plot all in one chart
+world %>% 
+  filter(Continent %in% c( "Africa","North America", "Asia")) %>% 
+  ggplot(aes(x= LifeExpectancy,y= GNP))+
+  geom_point()+
+  facet_wrap (~ Continent)
+
+```
+
+```{r}
+#14. Show the distribution of life expectancy of countries in West Africa using histogram 
+world %>% 
+  filter(Region== "Western Africa") %>% 
+  ggplot(aes(x = LifeExpectancy, fill = Region ))+
+  geom_histogram()
+
+```
+
+
+```{r}
+#15. Using the geom_point(), show the relationship between the LifeExpectancy and the population of African countries
+world %>% 
+  filter(Continent== "Africa") %>% 
+  ggplot(aes(x = LifeExpectancy ,y =Population))+
+  geom_point()
+
+```
+
+
+```{r}
+#16. Show the average life expectancy in each continent using the bar plot
+world %>% 
+  group_by(Continent) %>% 
+  summarise(avg_lifeExp =mean(LifeExpectancy, na.rm=T)) %>% 
+  ggplot(aes(x = Continent, y= avg_lifeExp, fill= Continent))+
+  geom_col()+
+  coord_flip()
+
+
+```
+
+```{r}
+#17. Show the distribution of the number of independence per year in Africa between 1920 and 2000 using the histogram 
+world %>% 
+  filter(Continent== "Africa", IndepYear >=1920 &IndepYear <= 2000) %>% 
+  ggplot(aes(x = IndepYear,fill = Continent))+
+  geom_histogram()
+
+```
+
+
+```{r}
+#19. Show the number of countries in each region of the continents Africa and Asia using the clustered column chart
+p <- world %>% 
+  filter(Continent %in% c("Africa", "Asia")) %>% 
+  group_by(Continent,Region) %>% 
+  summarise(count =n()) %>% 
+  ggplot(aes(x= Continent, y = count, fill = Region))+
+  geom_col(position = "dodge")
+
+ggplotly(p)
+
+
+```
+
+
+```{r}
+#20. Using the geom_line(), show the number of countries that got
+# independence between the years 1960 and 1970 in Africa
+world %>% 
+  filter(Continent=="Africa",IndepYear>=1960 & IndepYear<= 1970 ) %>% 
+  group_by(IndepYear) %>% 
+  summarise(count=n()) %>% 
+  ggplot(aes(x=IndepYear,y= count ,group =1))+
+  geom_line()+
+  geom_text(aes(label= count))
+```
+
+```{r}
+str(world)
+```
+
+```{r}
+#21.Show the 6 point summary statistics for Lifeexpectancy in each region of Africa
+
+p <- world %>%
+  filter(Continent == "Africa") %>%
+  ggplot(aes(x = Region, y = LifeExpectancy, fill = Region)) +
+  geom_boxplot()
+
+
+ggplotly(p)
+
+ 
+```
+
+```{r}
+#22. show the histogram of lifeexpectancy for the following continent
+# Africa, Asia and Europe use the facet_wrap() layer
+
+```
+
+
+```{r}
+
+```
+
